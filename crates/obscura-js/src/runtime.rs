@@ -11950,6 +11950,33 @@ mod tests {
         ]));
     }
 
+    // Expected values were read from Chrome. Playwright's setInputFiles checks
+    // `input.multiple` before putting more than one file on an input.
+    #[test]
+    fn input_and_select_reflect_multiple() {
+        let mut rt = setup_runtime(
+            "<input id=m type=file multiple><input id=s type=file><select id=x multiple><option>a</option></select><select id=y></select>",
+        );
+        assert_eq!(rt.evaluate(r#"(() => {
+            const [m, s, x, y] = ['m', 's', 'x', 'y'].map((id) => document.getElementById(id));
+            const parsed = [m.multiple, s.multiple, x.multiple, y.multiple];
+            s.multiple = true;
+            y.multiple = 1;
+            const set = [s.getAttribute('multiple'), y.getAttribute('multiple'), y.type];
+            m.multiple = false;
+            x.multiple = '';
+            const cleared = [m.hasAttribute('multiple'), x.hasAttribute('multiple'), x.type];
+            const where = ['multiple' in HTMLInputElement.prototype, 'multiple' in HTMLSelectElement.prototype,
+                'multiple' in document.createElement('div')];
+            return {parsed, set, cleared, where};
+        })()"#).unwrap(), serde_json::json!({
+            "parsed": [true, false, true, false],
+            "set": ["", "", "select-multiple"],
+            "cleared": [false, false, "select-one"],
+            "where": [true, true, false],
+        }));
+    }
+
     #[test]
     fn list_element_properties_reflect_boolean_and_string_attributes() {
         let mut rt = setup_runtime(

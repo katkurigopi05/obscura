@@ -15159,6 +15159,18 @@ for (const [name, tags] of Object.entries({
   delete Element.prototype.form;
 }
 
+// `multiple` reflects its boolean content attribute on input and select. It was
+// missing, so `input.multiple` read undefined and Playwright's setInputFiles
+// refused a second file for <input type=file multiple>.
+for (const Interface of [HTMLInputElement, HTMLSelectElement]) {
+  if (Object.prototype.hasOwnProperty.call(Interface.prototype, 'multiple')) continue;
+  Object.defineProperty(Interface.prototype, 'multiple', {
+    get() { return this.hasAttribute('multiple'); },
+    set(v) { if (v) this.setAttribute('multiple', ''); else this.removeAttribute('multiple'); },
+    enumerable: true, configurable: true,
+  });
+}
+
 // URL members on ordinary elements make detached roots look like shadow hosts.
 for (const name of ['protocol','username','password','host','hostname',
     'port','pathname','search','hash','origin']) {
